@@ -1,0 +1,2935 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jewel Syndicate: Luxury Match</title>
+    <!-- Google Fonts: Outfit for sleek luxury typography -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #050608;
+            --container-bg: rgba(12, 14, 21, 0.75);
+            --gold-glow: 0 0 25px rgba(255, 215, 0, 0.25);
+            --gold-border: rgba(255, 215, 0, 0.35);
+            --neon-blue: #00f0ff;
+            --neon-pink: #ff0055;
+            --neon-green: #39ff14;
+            --neon-gold: #ffd700;
+            --neon-purple: #b026ff;
+            --text-primary: #ffffff;
+            --text-secondary: #8f94a6;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            background-image: 
+                radial-gradient(circle at 10% 10%, #0d2025 0%, #050608 65%);
+            color: var(--text-primary);
+            font-family: 'Outfit', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow-x: hidden;
+            overflow-y: auto;
+            padding: 20px;
+            position: relative;
+        }
+
+        /* Ambient Cyber-Grid background overlay */
+        body::before {
+            content: "";
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                linear-gradient(rgba(255, 215, 0, 0.015) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 215, 0, 0.015) 1px, transparent 1px);
+            background-size: 50px 50px;
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        /* Ambient subtle background dust animation using CSS */
+        body::after {
+            content: "";
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle, transparent 20%, var(--bg-color) 80%), url('data:image/svg+xml,%3Csvg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"%3E%3Cfilter id="noiseFilter"%3E%3CfeTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="3" stitchTiles="stitch"/%3E%3C/filter%3E%3Crect width="100%25" height="100%25" filter="url(%23noiseFilter)" opacity="0.015"/%3E%3C/svg%3E');
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        /* Main layout structure */
+        .game-wrapper {
+            display: flex;
+            flex-direction: row;
+            gap: 30px;
+            max-width: 1100px;
+            width: 100%;
+            align-items: stretch;
+            justify-content: center;
+            z-index: 2;
+        }
+
+        /* Game Board Container */
+        .board-container {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+        }
+
+        /* Canvas Glowing Wrapper */
+        .canvas-holder {
+            position: relative;
+            background: transparent;
+            border: none;
+            border-radius: 28px;
+            box-shadow: none;
+            padding: 0;
+            overflow: hidden;
+            transition: all 0.5s ease;
+        }
+ 
+        .canvas-holder::before {
+            display: none;
+        }
+ 
+        @keyframes rotate-border {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+ 
+        /* Neon pulse glow based on game status - disabled border/shadows */
+        .canvas-holder.normal-glow {
+            border: none;
+            box-shadow: none;
+        }
+ 
+        .canvas-holder.match-glow {
+            border: none;
+            box-shadow: none;
+        }
+
+        canvas {
+            display: block;
+            border-radius: 16px;
+            cursor: pointer;
+            width: 100%;
+            height: auto;
+            max-width: 720px;
+            aspect-ratio: 1 / 1;
+            background: rgba(5, 5, 8, 0.85);
+        }
+
+        /* Side Panel HUD */
+        .hud-panel {
+            width: 320px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            justify-content: space-between;
+        }
+
+        .hud-card {
+            background: rgba(13, 15, 22, 0.85);
+            border: 1px solid rgba(255, 215, 0, 0.15);
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 
+                0 15px 35px rgba(0, 0, 0, 0.65),
+                inset 0 1px 1px rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px);
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s cubic-bezier(0.165, 0.84, 0.44, 1);
+        }
+
+        .hud-card:hover {
+            border-color: rgba(255, 215, 0, 0.35);
+            transform: translateY(-2px);
+            box-shadow: 
+                0 20px 45px rgba(0, 0, 0, 0.75),
+                inset 0 1px 1px rgba(255, 255, 255, 0.08);
+        }
+
+        /* Shimmering shine effect on HUD hover */
+        .hud-card::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: -150%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(
+                90deg,
+                transparent,
+                rgba(255, 255, 255, 0.04),
+                transparent
+            );
+            transform: skewX(-25deg);
+            transition: 0.75s;
+            pointer-events: none;
+        }
+
+        .hud-card:hover::before {
+            left: 150%;
+        }
+
+        .brand-section h1 {
+            font-size: 22px;
+            font-weight: 800;
+            letter-spacing: 2.5px;
+            text-transform: uppercase;
+            color: #ffd700;
+            margin-bottom: 4px;
+            text-align: center;
+            text-shadow: 0 2px 8px rgba(255, 215, 0, 0.15);
+        }
+
+        .brand-section p {
+            font-size: 10px;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 4px;
+            text-align: center;
+            font-weight: 600;
+        }
+
+        /* Stats items styling */
+        .stat-group {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-top: 10px;
+        }
+
+        .stat-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+            padding-bottom: 10px;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            font-weight: 600;
+        }
+
+        .stat-value {
+            font-size: 22px;
+            font-weight: 800;
+            font-variant-numeric: tabular-nums;
+            color: var(--text-primary);
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.1);
+        }
+
+        .stat-value.gold {
+            color: var(--neon-gold);
+            text-shadow: 0 0 15px rgba(255, 215, 0, 0.35);
+        }
+
+        .stat-value.moves {
+            font-size: 40px;
+            color: var(--text-primary);
+            font-weight: 800;
+            text-shadow: 0 0 20px rgba(255, 255, 255, 0.2);
+            line-height: 1;
+        }
+
+        .moves-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 15px 0;
+            background: rgba(255, 255, 255, 0.02);
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.02);
+        }
+
+        /* Level progress bar */
+        .progress-container {
+            margin-top: 15px;
+        }
+
+        .progress-header {
+            display: flex;
+            justify-content: space-between;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-secondary);
+            margin-bottom: 6px;
+            font-weight: 600;
+        }
+
+        .progress-track {
+            height: 10px;
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 6px;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            position: relative;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.5);
+        }
+
+        .progress-bar {
+            width: 0%;
+            height: 100%;
+            background: linear-gradient(90deg, #39ff14 0%, #00f0ff 100%);
+            background-size: 200% auto;
+            border-radius: 6px;
+            box-shadow: 0 0 10px rgba(0, 240, 255, 0.4);
+            transition: width 0.4s cubic-bezier(0.25, 0.8, 0.25, 1);
+            animation: shine-sweep 3s linear infinite;
+        }
+
+        @keyframes shine-sweep {
+            0% { background-position: 0% center; }
+            100% { background-position: -200% center; }
+        }
+
+        /* Audio Indicator Button */
+        .audio-toggle {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            width: 100%;
+            background: transparent;
+            border: 1px solid rgba(255, 215, 0, 0.4);
+            color: #ffd700;
+            border-radius: 8px;
+            padding: 12px;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 12px;
+            text-transform: uppercase;
+            font-weight: 600;
+            letter-spacing: 1px;
+            transition: all 0.3s ease;
+        }
+
+        .audio-toggle:hover {
+            background: rgba(255, 215, 0, 0.08);
+            color: #ffd700;
+            border-color: #ffd700;
+        }
+
+        .audio-toggle.active {
+            color: #ffd700;
+            border-color: #ffd700;
+            background: transparent;
+            box-shadow: none;
+        }
+
+        /* Interactive instruction footer */
+        .instruction-card {
+            font-size: 12px;
+            color: var(--text-secondary);
+            line-height: 1.6;
+            text-align: center;
+        }
+
+        .instruction-card strong {
+            color: var(--text-primary);
+        }
+
+        /* Modal Overlays (Game Over / Start Splash) */
+        .overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(5, 6, 8, 0.94);
+            border: 2px solid rgba(255, 215, 0, 0.25);
+            box-shadow: inset 0 0 80px rgba(0, 0, 0, 0.95), 0 0 50px rgba(255, 215, 0, 0.05);
+            backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px);
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 30px;
+            text-align: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.5s cubic-bezier(0.25, 0.8, 0.25, 1);
+            border-radius: 20px;
+        }
+
+        .overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .overlay-title {
+            font-size: 32px;
+            font-weight: 800;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            margin-bottom: 10px;
+            background: linear-gradient(135deg, #ffffff 40%, var(--neon-gold) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 10px 20px rgba(0, 0, 0, 0.5);
+        }
+
+        .overlay-subtitle {
+            font-size: 13px;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 4px;
+            margin-bottom: 30px;
+        }
+
+        .overlay-score-box {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 16px;
+            padding: 20px 40px;
+            margin-bottom: 30px;
+            min-width: 250px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+        }
+
+        .overlay-score-label {
+            font-size: 11px;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 5px;
+            font-weight: 600;
+        }
+
+        .overlay-score-value {
+            font-size: 36px;
+            font-weight: 800;
+            color: var(--neon-gold);
+            text-shadow: 0 0 15px rgba(255, 215, 0, 0.3);
+            margin-bottom: 10px;
+        }
+
+        .overlay-record-label {
+            font-size: 11px;
+            color: var(--text-secondary);
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+            padding-top: 10px;
+        }
+
+        .overlay-record-value {
+            color: #ffffff;
+            font-weight: 600;
+        }
+
+        .btn-premium {
+            background: linear-gradient(135deg, #ffd700 0%, #d4af37 50%, #b8860b 100%);
+            color: #050608;
+            border: 1px solid rgba(255, 255, 255, 0.35);
+            border-radius: 14px;
+            padding: 16px 45px;
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 2.5px;
+            cursor: pointer;
+            box-shadow: 
+                0 0 25px rgba(255, 215, 0, 0.3),
+                0 12px 24px rgba(0, 0, 0, 0.5),
+                inset 0 1px 0 rgba(255, 255, 255, 0.4);
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-premium:hover {
+            transform: translateY(-4px) scale(1.04);
+            box-shadow: 
+                0 0 40px rgba(255, 215, 0, 0.65),
+                0 18px 30px rgba(0, 0, 0, 0.6),
+                inset 0 1px 0 rgba(255, 255, 255, 0.6);
+            border-color: rgba(255, 255, 255, 0.6);
+        }
+
+        .btn-premium:active {
+            transform: translateY(1px) scale(0.98);
+        }
+
+        /* Pulsing reflection sheen on the play button */
+        .btn-premium::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: -150%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(
+                90deg,
+                transparent,
+                rgba(255, 255, 255, 0.6),
+                transparent
+            );
+            transform: skewX(-25deg);
+            animation: play-sheen 3.5s infinite;
+        }
+
+        @keyframes play-sheen {
+            0% { left: -150%; }
+            30% { left: 150%; }
+            100% { left: 150%; }
+        }
+
+        /* Ambient dust animation background container */
+        .neon-glow-spots {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            overflow: hidden;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .glow-spot {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(100px);
+            opacity: 0.15;
+            animation: pulse-glow 10s infinite alternate ease-in-out;
+        }
+
+        .spot-1 {
+            width: 400px;
+            height: 400px;
+            background: var(--neon-blue);
+            top: -10%;
+            left: -10%;
+        }
+
+        .spot-2 {
+            width: 500px;
+            height: 500px;
+            background: var(--neon-pink);
+            bottom: -20%;
+            right: -10%;
+            animation-delay: -3s;
+        }
+
+        .spot-3 {
+            width: 300px;
+            height: 300px;
+            background: var(--neon-purple);
+            top: 40%;
+            left: 75%;
+            animation-delay: -6s;
+        }
+
+        @keyframes pulse-glow {
+            0% { transform: scale(1) translate(0, 0); opacity: 0.1; }
+            100% { transform: scale(1.2) translate(30px, 30px); opacity: 0.2; }
+        }
+
+        /* Combos float animation */
+        @keyframes floatUp {
+            0% { transform: translateY(0) scale(0.8); opacity: 0; }
+            20% { opacity: 1; }
+            100% { transform: translateY(-80px) scale(1.1); opacity: 0; }
+        }
+
+        /* Responsive adaptations */
+        @media (max-width: 950px) {
+            .game-wrapper {
+                flex-direction: column;
+                align-items: center;
+                gap: 20px;
+            }
+            .hud-panel {
+                width: 100%;
+                max-width: 580px;
+                flex-direction: row;
+                flex-wrap: wrap;
+            }
+            .hud-card {
+                flex: 1 1 200px;
+            }
+            .instruction-card {
+                display: none;
+            }
+        }
+
+        @media (max-width: 550px) {
+            body {
+                padding: 10px;
+            }
+            .game-wrapper {
+                gap: 15px;
+            }
+            .hud-panel {
+                flex-direction: column;
+            }
+            .hud-card {
+                padding: 16px;
+            }
+            .canvas-holder {
+                padding: 8px;
+                border-radius: 18px;
+            }
+            canvas {
+                border-radius: 12px;
+            }
+            .stat-value.moves {
+                font-size: 32px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Ambient glowing backgrounds -->
+    <div class="neon-glow-spots">
+        <div class="glow-spot spot-1"></div>
+        <div class="glow-spot spot-2"></div>
+        <div class="glow-spot spot-3"></div>
+    </div>
+
+    <div class="game-wrapper">
+        
+        <!-- Game Board Container -->
+        <div class="board-container">
+            <div class="canvas-holder normal-glow" id="canvasHolder">
+                
+                <!-- Start Splash Screen Overlay -->
+                <div class="overlay active" id="startOverlay">
+                    <h2 class="overlay-title">Jewel Syndicate</h2>
+                    <p class="overlay-subtitle">Luxury Match-3 Game</p>
+                    <div style="margin-bottom: 35px; color: var(--text-secondary); max-width: 320px; font-size: 13px; line-height: 1.6;">
+                        Intercambia joyas para alinear 3 o más elementos idénticos. Consigue combos masivos antes de quedarte sin movimientos.
+                    </div>
+                    <button class="btn-premium" id="btnStart">Jugar Ahora</button>
+                </div>
+
+                <!-- Game Over Screen Overlay -->
+                <div class="overlay" id="gameOverOverlay">
+                    <h2 class="overlay-title">Operación Terminada</h2>
+                    <p class="overlay-subtitle">Sin Movimientos</p>
+                    
+                    <div class="overlay-score-box">
+                        <p class="overlay-score-label">Puntuación Final</p>
+                        <h3 class="overlay-score-value" id="finalScoreVal">0</h3>
+                        
+                        <p class="overlay-record-label">Puntuación Récord: <span class="overlay-record-value" id="recordScoreVal">0</span></p>
+                    </div>
+
+                    <button class="btn-premium" id="btnRestart">Nueva Partida</button>
+                </div>
+
+                <!-- Main Game Canvas -->
+                <canvas id="gameCanvas" width="900" height="900"></canvas>
+            </div>
+        </div>
+
+        <!-- HUD Side Panel -->
+        <div class="hud-panel">
+            
+            <!-- Branding Header -->
+            <div class="hud-card">
+                <div class="brand-section">
+                    <h1>Jewel Syndicate</h1>
+                    <p>Luxury Match-3</p>
+                </div>
+            </div>
+
+            <!-- Dashboard Stats -->
+            <div class="hud-card">
+                <div class="stat-group">
+                    <div class="stat-item">
+                        <span class="stat-label">Puntos</span>
+                        <span class="stat-value gold" id="scoreVal">0</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Nivel</span>
+                        <span class="stat-value" id="levelVal">1</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Récord</span>
+                        <span class="stat-value" id="highScoreVal">0</span>
+                    </div>
+                </div>
+
+                <!-- Level progress -->
+                <div class="progress-container">
+                    <div class="progress-header">
+                        <span>Progreso Nivel</span>
+                        <span id="progressText">0%</span>
+                    </div>
+                    <div class="progress-track">
+                        <div class="progress-bar" id="progressBar"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Moves Counter Card -->
+            <div class="hud-card">
+                <div class="moves-container">
+                    <span class="stat-label" style="margin-bottom: 8px;">Movimientos</span>
+                    <span class="stat-value moves" id="movesVal">30</span>
+                </div>
+            </div>
+
+            <!-- Audio Controls -->
+            <div class="hud-card" style="padding: 15px;">
+                <button class="audio-toggle active" id="audioToggle">
+                    <!-- Simple audio SVG icon -->
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                        <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                    </svg>
+                    <span>Audio: Activo</span>
+                </button>
+            </div>
+
+            <!-- Instructions Footer -->
+            <div class="hud-card instruction-card">
+                <p>Haz clic en una joya y luego en una <strong>adyacente</strong> para intercambiarlas.</p>
+                <p style="margin-top: 8px;">Alinea <strong>3 o más</strong> en vertical u horizontal para eliminarlas.</p>
+            </div>
+
+        </div>
+
+    </div>
+
+    <script>
+        // Polyfill for CanvasRenderingContext2D.roundRect
+        if (typeof CanvasRenderingContext2D.prototype.roundRect !== 'function') {
+            CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, radii) {
+                if (!radii) radii = 0;
+                if (typeof radii === 'number') {
+                    radii = [radii, radii, radii, radii];
+                } else if (Array.isArray(radii)) {
+                    if (radii.length === 1) radii = [radii[0], radii[0], radii[0], radii[0]];
+                    else if (radii.length === 2) radii = [radii[0], radii[1], radii[0], radii[1]];
+                    else if (radii.length === 3) radii = [radii[0], radii[1], radii[2], radii[1]];
+                } else {
+                    radii = [0, 0, 0, 0];
+                }
+                let r1 = radii[0], r2 = radii[1], r3 = radii[2], r4 = radii[3];
+                this.moveTo(x + r1, y);
+                this.lineTo(x + w - r2, y);
+                this.quadraticCurveTo(x + w, y, x + w, y + r2);
+                this.lineTo(x + w, y + h - r3);
+                this.quadraticCurveTo(x + w, y + h, x + w - r3, y + h);
+                this.lineTo(x + r4, y + h);
+                this.quadraticCurveTo(x, y + h, x, y + h - r4);
+                this.lineTo(x, y + r1);
+                this.quadraticCurveTo(x, y, x + r1, y);
+                return this;
+            };
+        }
+
+        // --- WEB AUDIO API SYNTHESIZER MODULE ---
+        class LuxurySoundEngine {
+            constructor() {
+                this.ctx = null;
+                this.enabled = true;
+                
+                // Master, SFX and Music gains
+                this.masterGain = null;
+                this.sfxGain = null;
+                this.musicGain = null;
+                
+                // Delay nodes for spatial chimes
+                this.delayNode = null;
+                this.delayFeedback = null;
+                
+                // Music state
+                this.isMusicPlaying = false;
+                this.currentChordOscs = [];
+                this.chordIndex = 0;
+                this.musicInterval = null;
+                this.chimeInterval = null;
+                this.musicLowpassFilter = null;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+                    
+                    // Create Master Gain
+                    this.masterGain = this.ctx.createGain();
+                    this.masterGain.gain.setValueAtTime(this.enabled ? 1.0 : 0.0, this.ctx.currentTime);
+                    this.masterGain.connect(this.ctx.destination);
+                    
+                    // Create SFX Gain
+                    this.sfxGain = this.ctx.createGain();
+                    this.sfxGain.gain.setValueAtTime(1.0, this.ctx.currentTime);
+                    this.sfxGain.connect(this.masterGain);
+                    
+                    // Create Music Gain
+                    this.musicGain = this.ctx.createGain();
+                    this.musicGain.gain.setValueAtTime(0.8, this.ctx.currentTime); // Master music balance
+                    this.musicGain.connect(this.masterGain);
+                    
+                    // Setup Delay Effect for Chimes
+                    this.delayNode = this.ctx.createDelay(1.0);
+                    this.delayFeedback = this.ctx.createGain();
+                    
+                    this.delayNode.delayTime.setValueAtTime(0.35, this.ctx.currentTime); // 350ms delay
+                    this.delayFeedback.gain.setValueAtTime(0.3, this.ctx.currentTime);  // 30% feedback
+                    
+                    this.delayNode.connect(this.delayFeedback);
+                    this.delayFeedback.connect(this.delayNode);
+                    this.delayNode.connect(this.masterGain);
+                    
+                    // Create Music Lowpass Filter
+                    this.musicLowpassFilter = this.ctx.createBiquadFilter();
+                    this.musicLowpassFilter.type = 'lowpass';
+                    this.musicLowpassFilter.frequency.setValueAtTime(380, this.ctx.currentTime);
+                    this.musicLowpassFilter.connect(this.musicGain);
+                }
+                if (this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            toggle() {
+                this.enabled = !this.enabled;
+                if (this.ctx && this.masterGain) {
+                    const targetGain = this.enabled ? 1.0 : 0.0;
+                    this.masterGain.gain.setTargetAtTime(targetGain, this.ctx.currentTime, 0.02);
+                }
+                return this.enabled;
+            }
+
+            createOsc(type, freq, duration, gainStart) {
+                if (!this.ctx) return null;
+                
+                const osc = this.ctx.createOscillator();
+                const gainNode = this.ctx.createGain();
+                
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+                
+                gainNode.gain.setValueAtTime(gainStart, this.ctx.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.0001, this.ctx.currentTime + duration);
+                
+                osc.connect(gainNode);
+                gainNode.connect(this.sfxGain);
+                
+                osc.start();
+                osc.stop(this.ctx.currentTime + duration);
+                
+                return { osc, gainNode };
+            }
+
+            playSelect() {
+                this.init();
+                this.createOsc('sine', 880, 0.08, 0.1);
+            }
+
+            playSwap() {
+                this.init();
+                if (!this.ctx) return;
+                
+                const osc = this.ctx.createOscillator();
+                const gainNode = this.ctx.createGain();
+                
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(440, this.ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(880, this.ctx.currentTime + 0.15);
+                
+                gainNode.gain.setValueAtTime(0.12, this.ctx.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.0001, this.ctx.currentTime + 0.15);
+                
+                osc.connect(gainNode);
+                gainNode.connect(this.sfxGain);
+                
+                osc.start();
+                osc.stop(this.ctx.currentTime + 0.15);
+            }
+
+            playError() {
+                this.init();
+                if (!this.ctx) return;
+                
+                // Double quick buzz
+                const playBuzz = (delay) => {
+                    const osc = this.ctx.createOscillator();
+                    const gainNode = this.ctx.createGain();
+                    
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(130, this.ctx.currentTime + delay);
+                    osc.frequency.linearRampToValueAtTime(100, this.ctx.currentTime + delay + 0.1);
+                    
+                    gainNode.gain.setValueAtTime(0.1, this.ctx.currentTime + delay);
+                    gainNode.gain.linearRampToValueAtTime(0.0001, this.ctx.currentTime + delay + 0.1);
+                    
+                    osc.connect(gainNode);
+                    gainNode.connect(this.sfxGain);
+                    
+                    osc.start(this.ctx.currentTime + delay);
+                    osc.stop(this.ctx.currentTime + delay + 0.1);
+                };
+                
+                playBuzz(0);
+                playBuzz(0.12);
+            }
+
+            playMatch3() {
+                this.init();
+                if (!this.ctx) return;
+                
+                // Arpeggio
+                const now = this.ctx.currentTime;
+                const notes = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
+                notes.forEach((freq, idx) => {
+                    setTimeout(() => {
+                        this.createOsc('sine', freq, 0.25, 0.08);
+                    }, idx * 60);
+                });
+            }
+
+            playMatch4() {
+                this.init();
+                if (!this.ctx) return;
+                
+                const now = this.ctx.currentTime;
+                const notes = [587.33, 739.99, 880.00, 1174.66, 1479.98]; // D5, F#5, A5, D6, F#6
+                notes.forEach((freq, idx) => {
+                    setTimeout(() => {
+                        this.createOsc('triangle', freq, 0.35, 0.08);
+                    }, idx * 50);
+                });
+            }
+
+            playMatch5() {
+                this.init();
+                if (!this.ctx) return;
+                
+                const now = this.ctx.currentTime;
+                const notes = [659.25, 830.61, 987.77, 1318.51, 1661.22, 1975.53]; // E5, G#5, B5, E6, G#6, B6
+                notes.forEach((freq, idx) => {
+                    setTimeout(() => {
+                        this.createOsc('sine', freq, 0.45, 0.1);
+                    }, idx * 45);
+                });
+            }
+
+            playCascade(combo) {
+                this.init();
+                if (!this.ctx) return;
+                
+                // Ascending chime based on combo level
+                const baseFreq = 523.25 * (1 + (combo - 1) * 0.12);
+                this.createOsc('sine', baseFreq, 0.25, 0.08);
+                setTimeout(() => {
+                    this.createOsc('sine', baseFreq * 1.5, 0.25, 0.06);
+                }, 60);
+            }
+
+            playExplosion() {
+                this.init();
+                if (!this.ctx) return;
+                
+                // Noise buffer synthesis for explosion crunch
+                const bufferSize = this.ctx.sampleRate * 0.3; // 0.3 seconds
+                const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                const data = buffer.getChannelData(0);
+                
+                for (let i = 0; i < bufferSize; i++) {
+                    data[i] = Math.random() * 2 - 1;
+                }
+                
+                const noiseNode = this.ctx.createBufferSource();
+                noiseNode.buffer = buffer;
+                
+                // Add a lowpass filter to make it warmer/crunchier
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(600, this.ctx.currentTime);
+                filter.frequency.exponentialRampToValueAtTime(10, this.ctx.currentTime + 0.3);
+                
+                const gainNode = this.ctx.createGain();
+                gainNode.gain.setValueAtTime(0.18, this.ctx.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.0001, this.ctx.currentTime + 0.3);
+                
+                noiseNode.connect(filter);
+                filter.connect(gainNode);
+                gainNode.connect(this.sfxGain);
+                
+                noiseNode.start();
+            }
+
+            playLevelUp() {
+                this.init();
+                if (!this.ctx) return;
+                
+                const scale = [523.25, 587.33, 659.25, 698.46, 783.99, 880.00, 987.77, 1046.50]; // C Major scale
+                scale.forEach((freq, idx) => {
+                    setTimeout(() => {
+                        this.createOsc('triangle', freq, 0.3, 0.07);
+                        this.createOsc('sine', freq * 2, 0.2, 0.04);
+                    }, idx * 80);
+                });
+            }
+
+            playGameOver() {
+                this.init();
+                if (!this.ctx) return;
+                
+                // Descending minor scale
+                const scale = [523.25, 493.88, 440.00, 392.00, 349.23, 329.63, 293.66, 261.63].reverse();
+                scale.forEach((freq, idx) => {
+                    setTimeout(() => {
+                        this.createOsc('sine', freq, 0.4, 0.08);
+                    }, idx * 120);
+                });
+            }
+
+            startMusic() {
+                this.init();
+                if (this.isMusicPlaying) return;
+                this.isMusicPlaying = true;
+                
+                this.musicStep = 0;
+                this.chordIndex = 0;
+                
+                // Secuenciador a 380ms por paso
+                this.musicInterval = setInterval(() => {
+                    this.tickSequencer();
+                }, 380);
+            }
+
+            stopMusic() {
+                this.isMusicPlaying = false;
+                if (this.musicInterval) {
+                    clearInterval(this.musicInterval);
+                    this.musicInterval = null;
+                }
+                this.fadeOutCurrentChord();
+            }
+
+            fadeOutCurrentChord() {
+                const now = this.ctx ? this.ctx.currentTime : 0;
+                this.currentChordOscs.forEach(item => {
+                    try {
+                        item.gainNode.gain.cancelScheduledValues(now);
+                        item.gainNode.gain.setValueAtTime(item.gainNode.gain.value, now);
+                        item.gainNode.gain.exponentialRampToValueAtTime(0.0001, now + 0.85);
+                        item.osc.stop(now + 0.9);
+                    } catch(e) {}
+                });
+                this.currentChordOscs = [];
+            }
+
+            tickSequencer() {
+                if (!this.isMusicPlaying || !this.ctx) return;
+                
+                const PROGRESION = [
+                    // Fmaj9
+                    {
+                        bass: 87.31,
+                        pad: [130.81, 164.81, 196.00, 220.00],
+                        melody: [261.63, 329.63, 392.00, 440.00, 523.25]
+                    },
+                    // G6
+                    {
+                        bass: 98.00,
+                        pad: [146.83, 196.00, 246.94, 293.66],
+                        melody: [392.00, 493.88, 587.33, 659.25, 783.99]
+                    },
+                    // Em9
+                    {
+                        bass: 82.41,
+                        pad: [123.47, 146.83, 196.00, 369.99],
+                        melody: [493.88, 587.33, 739.99, 783.99, 987.77]
+                    },
+                    // Am9
+                    {
+                        bass: 110.00,
+                        pad: [164.81, 196.00, 246.94, 261.63],
+                        melody: [329.63, 392.00, 493.88, 523.25, 659.25]
+                    }
+                ];
+                
+                const now = this.ctx.currentTime;
+                const currentChord = PROGRESION[this.chordIndex];
+                
+                // 1. En el paso 0 de cada compás de 16 pasos: cambiar de acorde y tocar bajo + pads
+                if (this.musicStep === 0) {
+                    this.fadeOutCurrentChord(); // apagar pads anteriores gradualmente
+                    
+                    // Tocar Bajo fundamental (cálido y profundo)
+                    const bassOsc = this.ctx.createOscillator();
+                    const bassGain = this.ctx.createGain();
+                    bassOsc.type = 'triangle';
+                    bassOsc.frequency.setValueAtTime(currentChord.bass, now);
+                    
+                    bassGain.gain.setValueAtTime(0.0001, now);
+                    bassGain.gain.linearRampToValueAtTime(0.08, now + 0.1);
+                    bassGain.gain.exponentialRampToValueAtTime(0.0001, now + 3.5);
+                    
+                    bassOsc.connect(bassGain);
+                    bassGain.connect(this.musicLowpassFilter); // pasar por filtro para un sonido lofi cálido
+                    bassOsc.start(now);
+                    bassOsc.stop(now + 3.6);
+                    
+                    // Tocar Pads (acorde sostenido de fondo)
+                    currentChord.pad.forEach(freq => {
+                        const osc = this.ctx.createOscillator();
+                        const gainNode = this.ctx.createGain();
+                        
+                        osc.type = 'sine'; // senoidal pura y suave
+                        osc.frequency.setValueAtTime(freq, now);
+                        
+                        gainNode.gain.setValueAtTime(0.0001, now);
+                        gainNode.gain.linearRampToValueAtTime(0.02, now + 1.2);
+                        gainNode.gain.exponentialRampToValueAtTime(0.0001, now + 5.0);
+                        
+                        osc.connect(gainNode);
+                        gainNode.connect(this.musicLowpassFilter);
+                        osc.start(now);
+                        
+                        this.currentChordOscs.push({ osc, gainNode });
+                    });
+                }
+                
+                // 2. Tocar arpegiador melódico de piano/campana de forma sincopada
+                // Tocamos en pasos específicos para darle ritmo de Neo-Soul (ej: 0, 3, 6, 8, 11, 14)
+                const melodicSteps = [0, 3, 6, 8, 11, 14];
+                if (melodicSteps.includes(this.musicStep)) {
+                    // Seleccionar una nota de melodía adecuada
+                    let noteFreq;
+                    if (this.musicStep === 0) {
+                        noteFreq = currentChord.melody[0]; // tónica del acorde
+                    } else {
+                        noteFreq = currentChord.melody[Math.floor(Math.random() * currentChord.melody.length)];
+                    }
+                    
+                    const osc = this.ctx.createOscillator();
+                    const gainNode = this.ctx.createGain();
+                    
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(noteFreq, now);
+                    
+                    gainNode.gain.setValueAtTime(0.015, now);
+                    gainNode.gain.exponentialRampToValueAtTime(0.0001, now + 0.85); // decaimiento tipo tecla de piano
+                    
+                    osc.connect(gainNode);
+                    
+                    // Enviar al delay y también a la salida directa para espacio estéreo
+                    gainNode.connect(this.musicGain);
+                    if (this.delayNode) {
+                        gainNode.connect(this.delayNode);
+                    }
+                    
+                    osc.start(now);
+                    osc.stop(now + 0.9);
+                }
+                
+                // Incrementar paso del secuenciador
+                this.musicStep = (this.musicStep + 1) % 16;
+                if (this.musicStep === 0) {
+                    this.chordIndex = (this.chordIndex + 1) % PROGRESION.length;
+                }
+            }
+        }
+
+        const sound = new LuxurySoundEngine();
+
+        // --- GAME CONTROLS & STATE SETUP ---
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const canvasHolder = document.getElementById('canvasHolder');
+
+        // UI Nodes
+        const scoreVal = document.getElementById('scoreVal');
+        const levelVal = document.getElementById('levelVal');
+        const highScoreVal = document.getElementById('highScoreVal');
+        const progressBar = document.getElementById('progressBar');
+        const progressText = document.getElementById('progressText');
+        const movesVal = document.getElementById('movesVal');
+        const audioToggle = document.getElementById('audioToggle');
+        
+        // Modal UI
+        const startOverlay = document.getElementById('startOverlay');
+        const gameOverOverlay = document.getElementById('gameOverOverlay');
+        const btnStart = document.getElementById('btnStart');
+        const btnRestart = document.getElementById('btnRestart');
+        const finalScoreVal = document.getElementById('finalScoreVal');
+        const recordScoreVal = document.getElementById('recordScoreVal');
+
+        // Layout Constants
+        const GRID_ROWS = 10;
+        const GRID_COLS = 10;
+        const CELL_SIZE = 80; // Adjusted for 10x10 layout
+        const GRID_OFFSET_X = 50; // Centered offsets: (900 - 10*80)/2 = 50
+        const GRID_OFFSET_Y = 50;
+
+        // 3D Perspective Projection Constants & Dynamic Tilt Variables
+        const D = 780; // Camera distance
+        const CX = 450; // Screen Center X (900/2)
+        const CY = 450; // Screen Center Y (900/2)
+        
+        let targetPhi = 0; // horizontal tilt in radians
+        let targetTheta = 0; // vertical tilt in radians
+        let currentPhi = 0;
+        let currentTheta = 0;
+
+        function project3D(bx, by, bz) {
+            const x0 = bx - CX;
+            const y0 = by - CY;
+            const z0 = bz;
+            
+            const cos_theta = Math.cos(currentTheta);
+            const sin_theta = Math.sin(currentTheta);
+            const cos_phi = Math.cos(currentPhi);
+            const sin_phi = Math.sin(currentPhi);
+            
+            // Rotation around Y-axis (phi)
+            const x1 = x0 * cos_phi - z0 * sin_phi;
+            const z1 = x0 * sin_phi + z0 * cos_phi;
+            const y1 = y0;
+            
+            // Rotation around X-axis (theta): negative ry tilts away, positive ry tilts closer
+            const x2 = x1;
+            const y2 = y1 * cos_theta + z1 * sin_theta;
+            const z2 = -y1 * sin_theta + z1 * cos_theta;
+            
+            const scale3D = D / (D + z2);
+            
+            return {
+                x: CX + x2 * scale3D,
+                y: CY + y2 * scale3D,
+                scale: scale3D
+            };
+        }
+
+        function unproject3D(sx, sy) {
+            const dx = sx - CX;
+            const dy = sy - CY;
+            
+            const tan_theta = Math.tan(currentTheta);
+            const tan_phi = Math.tan(currentPhi);
+            const cos_theta = Math.cos(currentTheta);
+            const cos_phi = Math.cos(currentPhi);
+            
+            const denom = D + dy * tan_theta - (dx * tan_phi) / cos_theta;
+            if (Math.abs(denom) < 0.1) return { x: sx, y: sy };
+            
+            const K = D / denom;
+            const rx = (dx * K) / cos_phi;
+            const ry = (dy * K - rx * Math.sin(currentPhi) * Math.sin(currentTheta)) / cos_theta;
+            
+            return {
+                x: CX + rx,
+                y: CY + ry
+            };
+        }
+
+        // Gem Colors/Glow Map
+        const GEM_STYLINGS = {
+            1: { color: '#00f0ff', glow: 'rgba(0, 240, 255, 0.6)', name: 'Cyan Cyber Diamond' },
+            2: { color: '#ff0055', glow: 'rgba(255, 0, 85, 0.6)', name: 'Rubí Imperial' },
+            3: { color: '#39ff14', glow: 'rgba(57, 255, 20, 0.6)', name: 'Esmeralda Facetada' },
+            4: { color: '#ffd700', glow: 'rgba(255, 215, 0, 0.6)', name: 'Topacio Dorado' },
+            5: { color: '#b026ff', glow: 'rgba(176, 38, 255, 0.6)', name: 'Perfume de Lujo' }
+        };
+
+        // Game States
+        const STATE_IDLE = 'IDLE';
+        const STATE_SWAPPING = 'SWAPPING';
+        const STATE_REVERTING = 'REVERTING';
+        const STATE_CHECK_MATCH = 'CHECK_MATCH';
+        const STATE_MATCHING = 'MATCHING';
+        const STATE_FALLING = 'FALLING';
+        const STATE_GAME_OVER = 'GAME_OVER';
+
+        // Globals
+        let gameState = STATE_GAME_OVER;
+        let grid = [];
+        let score = 0;
+        let level = 1;
+        let moves = 30;
+        let highScore = parseInt(localStorage.getItem('jewel_syndicate_highscore') || '0');
+        let selectedCell = null;
+        let particles = [];
+        let floatTexts = [];
+        let shockwaves = [];
+        let hoverCell = null;
+        let mouseX = 0;
+        let mouseY = 0;
+        let comboCount = 0;
+        let timeElapsed = 0;
+
+        // Global animation velocity multiplier (increases slightly per level)
+        let speedMultiplier = 1.0;
+
+        // Audio Handler
+        audioToggle.addEventListener('click', () => {
+            sound.init();
+            const active = sound.toggle();
+            if (active) {
+                audioToggle.classList.add('active');
+                audioToggle.querySelector('span').innerText = 'Audio: Activo';
+            } else {
+                audioToggle.classList.remove('active');
+                audioToggle.querySelector('span').innerText = 'Audio: Mudo';
+            }
+        });
+
+        // Initialize highscore overlay
+        highScoreVal.innerText = highScore.toLocaleString();
+
+        // --- CORE OBJECT CLASSES ---
+        class Jewel {
+            constructor(type, col, row) {
+                this.type = type;
+                this.col = col;
+                this.row = row;
+                
+                // Screen coordinates
+                this.x = col * CELL_SIZE + GRID_OFFSET_X + CELL_SIZE/2;
+                this.y = row * CELL_SIZE + GRID_OFFSET_Y + CELL_SIZE/2;
+                this.targetX = this.x;
+                this.targetY = this.y;
+                
+                // Animation states
+                this.scale = 1.0;
+                this.opacity = 1.0;
+                this.vy = 0; // vertical velocity for falling mechanics
+                this.bounceState = 0;
+                this.bounceTimer = 0;
+                this.isMatched = false;
+                this.wobbleOffset = Math.random() * Math.PI * 2; // Unique wobble phase
+                
+                // 3D spring-mass Z coordinates
+                this.zOffset = 0;
+                this.zVelocity = 0;
+            }
+
+            update() {
+                // Smooth interpolation towards targets
+                const moveSpeed = 0.28 * speedMultiplier;
+                
+                // Interpolate X
+                if (Math.abs(this.x - this.targetX) > 0.1) {
+                    this.x += (this.targetX - this.x) * moveSpeed;
+                } else {
+                    this.x = this.targetX;
+                }
+
+                // Interpolate Y (incorporating physics drop/bounce)
+                if (gameState === STATE_FALLING) {
+                    if (this.y < this.targetY) {
+                        // Gravity acceleration
+                        const gravity = 0.95 * speedMultiplier;
+                        this.vy += gravity;
+                        this.y += this.vy;
+                        
+                        if (this.y >= this.targetY) {
+                            this.y = this.targetY;
+                            // Transfer impact velocity to Z-axis spring bounce (visual squash)
+                            if (this.vy > 1.5) {
+                                this.zVelocity = -this.vy * 1.8; // Squash elástico en 3D
+                            }
+                            this.vy = 0; // Detener caída vertical inmediatamente para evitar delay en cuadrícula
+                        }
+                    } else if (this.y > this.targetY) {
+                        this.y = this.targetY;
+                        this.vy = 0;
+                    }
+                } else {
+                    // Normal state interpolation (e.g. swapping)
+                    if (Math.abs(this.y - this.targetY) > 0.1) {
+                        this.y += (this.targetY - this.y) * moveSpeed;
+                    } else {
+                        this.y = this.targetY;
+                    }
+                    this.vy = 0;
+                }
+
+                // Spring physics for Z-axis float/hover/bounce!
+                const isSelected = (selectedCell === this);
+                const isHovered = (hoverCell === this);
+                const targetZ = isSelected ? 24 : (isHovered ? 8 : 0);
+                
+                const k = 0.16; // Spring stiffness
+                const damping = 0.72; // Spring damping
+                const force = (targetZ - this.zOffset) * k;
+                this.zVelocity = (this.zVelocity + force) * damping;
+                this.zOffset += this.zVelocity;
+
+                // Animate disappearing on match
+                if (this.isMatched) {
+                    this.scale -= 0.12 * speedMultiplier;
+                    this.opacity -= 0.12 * speedMultiplier;
+                    if (this.scale < 0) this.scale = 0;
+                    if (this.opacity < 0) this.opacity = 0;
+                }
+            }
+
+            draw(ctx, isSelected) {
+                if (this.opacity <= 0 || this.scale <= 0) return;
+                
+                const style = GEM_STYLINGS[this.type];
+                
+                // 1. Draw Selection / Hover Neon Outline Box (exactly like in the screenshot)
+                const isHovered = (hoverCell === this);
+                if (isSelected || isHovered) {
+                    ctx.save();
+                    const pad = 5;
+                    const cx = this.x;
+                    const cy = this.y;
+                    const w = CELL_SIZE - 2 * pad;
+                    const h = CELL_SIZE - 2 * pad;
+                    
+                    ctx.beginPath();
+                    ctx.roundRect(cx - w/2, cy - h/2, w, h, 8);
+                    
+                    if (isSelected) {
+                        ctx.fillStyle = style.glow.replace('0.6', '0.22'); // Soft fill
+                        ctx.fill();
+                        
+                        ctx.strokeStyle = style.color; // Bold neon stroke
+                        ctx.lineWidth = 2.5;
+                        ctx.shadowColor = style.color;
+                        ctx.shadowBlur = 12; // Neon glow edge
+                        ctx.stroke();
+                    } else if (isHovered && gameState === STATE_IDLE) {
+                        ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+                        ctx.lineWidth = 1.5;
+                        ctx.stroke();
+                    }
+                    ctx.restore();
+                }
+                
+                // 2. Draw 2D Faceted Gem (flat face, no 3D side extrusions)
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.scale(this.scale, this.scale);
+                ctx.globalAlpha = this.opacity;
+                
+                const r = CELL_SIZE * 0.36; // Gem radius
+                
+                // Gem Face Facets
+                switch(this.type) {
+                    case 1: // Diamante Cristalino
+                        drawDiamond(ctx, 0, 0, r);
+                        break;
+                    case 2: // Rubí Imperial (Corazón)
+                        drawRuby(ctx, 0, 0, r);
+                        break;
+                    case 3: // Esmeralda Facetada
+                        drawEmerald(ctx, 0, 0, r);
+                        break;
+                    case 4: // Topacio Dorado (Triángulo)
+                        drawTopaz(ctx, 0, 0, r);
+                        break;
+                    case 5: // Frasco de Perfume
+                        drawPerfume(ctx, 0, 0, r);
+                        break;
+                }
+                
+                // Add glimmer shine overlay occasionally
+                const shineChance = Math.sin(timeElapsed * 0.0025 + this.wobbleOffset);
+                if (shineChance > 0.85) {
+                    const shineProgress = (shineChance - 0.85) / 0.15; // 0 to 1
+                    drawShine(ctx, 0, 0, r, shineProgress);
+                }
+                
+                ctx.restore();
+            }
+        }
+
+        class Particle {
+            constructor(x, y, color) {
+                this.x = x;
+                this.y = y;
+                this.z = -5; // start slightly above board
+                
+                const angle = Math.random() * Math.PI * 2;
+                const speed = 1.5 + Math.random() * 4.5;
+                
+                this.vx = Math.cos(angle) * speed;
+                this.vy = Math.sin(angle) * speed;
+                this.vz = -(4 + Math.random() * 6); // shoot upward towards screen
+                
+                this.color = color;
+                this.size = 2.5 + Math.random() * 4;
+                this.alpha = 1.0;
+                this.decay = 0.012 + Math.random() * 0.015;
+                this.gravity = 0.24; // gravity pulling back down along Z axis
+                this.friction = 0.97;
+                this.rotation = Math.random() * Math.PI * 2;
+                this.rotSpeed = (Math.random() - 0.5) * 0.25;
+            }
+
+            update() {
+                this.vx *= this.friction;
+                this.vy *= this.friction;
+                this.vz += this.gravity;
+                
+                this.x += this.vx;
+                this.y += this.vy;
+                this.z += this.vz;
+                
+                // Bounce on the board surface (z = 0)
+                if (this.z > 0) {
+                    this.z = 0;
+                    this.vz = -this.vz * 0.45; // bounce damping
+                    this.vx *= 0.8;
+                    this.vy *= 0.8;
+                }
+                
+                this.alpha -= this.decay;
+                this.rotation += this.rotSpeed;
+                return this.alpha > 0;
+            }
+
+            draw(ctx) {
+                const proj = project3D(this.x, this.y, this.z);
+                
+                ctx.save();
+                ctx.globalAlpha = this.alpha;
+                ctx.translate(proj.x, proj.y);
+                ctx.scale(proj.scale, proj.scale);
+                ctx.rotate(this.rotation);
+                
+                // Outer glow shadow
+                ctx.shadowColor = this.color;
+                ctx.shadowBlur = 8;
+                
+                ctx.fillStyle = this.color;
+                // Draw a mini diamond spark
+                ctx.beginPath();
+                ctx.moveTo(0, -this.size);
+                ctx.lineTo(this.size, 0);
+                ctx.lineTo(0, this.size);
+                ctx.lineTo(-this.size, 0);
+                ctx.closePath();
+                ctx.fill();
+                
+                ctx.restore();
+            }
+        }
+
+        class FloatText {
+            constructor(text, x, y, color, isCombo = false) {
+                this.text = text;
+                this.x = x;
+                this.y = y;
+                this.z = -10; // start slightly above board
+                this.color = color;
+                this.alpha = 1.0;
+                this.scale = isCombo ? 1.4 : 1.1;
+                this.vx = (Math.random() - 0.5) * 0.6; // slight horizontal drift
+                this.vy = (Math.random() - 0.5) * 0.6; // slight vertical drift
+                this.vz = -1.8; // float upward in Z-axis (towards camera)
+                this.isCombo = isCombo;
+            }
+
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                this.z += this.vz;
+                this.alpha -= 0.016; // fades out smoothly
+                return this.alpha > 0;
+            }
+
+            draw(ctx) {
+                const proj = project3D(this.x, this.y, this.z);
+                
+                ctx.save();
+                ctx.globalAlpha = this.alpha;
+                ctx.translate(proj.x, proj.y);
+                ctx.scale(this.scale * proj.scale, this.scale * proj.scale);
+                
+                ctx.font = this.isCombo ? 'bold 26px "Outfit"' : 'bold 20px "Outfit"';
+                ctx.textAlign = 'center';
+                
+                // Outer glow shadow
+                ctx.shadowColor = this.color;
+                ctx.shadowBlur = 12;
+                
+                // Draw text with a dark outline for maximum readability
+                ctx.strokeStyle = '#050608';
+                ctx.lineWidth = 4;
+                ctx.strokeText(this.text, 0, 0);
+                
+                ctx.fillStyle = '#ffffff';
+                ctx.fillText(this.text, 0, 0);
+                
+                ctx.restore();
+            }
+        }
+
+        class Shockwave {
+            constructor(x, y, color) {
+                this.x = x;
+                this.y = y;
+                this.color = color;
+                this.radius = 5;
+                this.maxRadius = CELL_SIZE * 1.8;
+                this.alpha = 1.0;
+                this.lineWidth = 8;
+            }
+
+            update() {
+                this.radius += 4 * speedMultiplier;
+                this.alpha = 1 - (this.radius / this.maxRadius);
+                this.lineWidth = (1 - (this.radius / this.maxRadius)) * 6;
+                return this.radius < this.maxRadius;
+            }
+
+            draw(ctx) {
+                ctx.save();
+                ctx.globalAlpha = this.alpha;
+                ctx.strokeStyle = this.color;
+                ctx.shadowColor = this.color;
+                ctx.shadowBlur = 15;
+                
+                const centerProj = project3D(this.x, this.y, 0);
+                ctx.lineWidth = this.lineWidth * centerProj.scale;
+                
+                ctx.beginPath();
+                const segments = 32;
+                for (let i = 0; i <= segments; i++) {
+                    const angle = (i / segments) * Math.PI * 2;
+                    const px = this.x + Math.cos(angle) * this.radius;
+                    const py = this.y + Math.sin(angle) * this.radius;
+                    
+                    const proj = project3D(px, py, 0);
+                    if (i === 0) {
+                        ctx.moveTo(proj.x, proj.y);
+                    } else {
+                        ctx.lineTo(proj.x, proj.y);
+                    }
+                }
+                ctx.stroke();
+                ctx.restore();
+            }
+        }
+
+        function drawShine(ctx, cx, cy, r, progress) {
+            ctx.save();
+            ctx.translate(cx, cy);
+            
+            // Pulse scale
+            const scale = Math.sin(progress * Math.PI) * 0.8;
+            ctx.scale(scale, scale);
+            
+            // Draw a four-pointed star (light flare) at the upper left corner of the gem
+            const flareX = -r * 0.3;
+            const flareY = -r * 0.3;
+            ctx.translate(flareX, flareY);
+            
+            const grad = ctx.createRadialGradient(0, 0, 0, 0, 0, r * 0.4);
+            grad.addColorStop(0, '#ffffff');
+            grad.addColorStop(0.3, 'rgba(255, 255, 255, 0.8)');
+            grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+            
+            ctx.fillStyle = grad;
+            
+            // Draw horizontal flare bar
+            ctx.beginPath();
+            ctx.moveTo(-r * 0.45, 0);
+            ctx.quadraticCurveTo(0, 0, 0, -r * 0.08);
+            ctx.quadraticCurveTo(0, 0, r * 0.45, 0);
+            ctx.quadraticCurveTo(0, 0, 0, r * 0.08);
+            ctx.quadraticCurveTo(0, 0, -r * 0.45, 0);
+            ctx.closePath();
+            ctx.fill();
+            
+            // Draw vertical flare bar
+            ctx.beginPath();
+            ctx.moveTo(0, -r * 0.45);
+            ctx.quadraticCurveTo(0, 0, r * 0.08, 0);
+            ctx.quadraticCurveTo(0, 0, 0, r * 0.45);
+            ctx.quadraticCurveTo(0, 0, -r * 0.08, 0);
+            ctx.quadraticCurveTo(0, 0, 0, -r * 0.45);
+            ctx.closePath();
+            ctx.fill();
+            
+            ctx.restore();
+        }
+
+        function drawGemSilhouette(ctx, type, r) {
+            switch(type) {
+                case 1:
+                    ctx.beginPath();
+                    ctx.moveTo(0, -r);
+                    ctx.lineTo(r * 0.8, -r * 0.25);
+                    ctx.lineTo(r * 1.05, 0);
+                    ctx.lineTo(r * 0.8, r * 0.25);
+                    ctx.lineTo(0, r);
+                    ctx.lineTo(-r * 0.8, r * 0.25);
+                    ctx.lineTo(-r * 1.05, 0);
+                    ctx.lineTo(-r * 0.8, -r * 0.25);
+                    ctx.closePath();
+                    break;
+                case 2:
+                    ctx.beginPath();
+                    ctx.moveTo(0, -r * 0.85);
+                    ctx.bezierCurveTo(r * 0.75, -r * 1.2, r * 1.25, -r * 0.3, r, r * 0.1);
+                    ctx.lineTo(0, r * 1.05);
+                    ctx.lineTo(-r, r * 0.1);
+                    ctx.bezierCurveTo(-r * 1.25, -r * 0.3, -r * 0.75, -r * 1.2, 0, -r * 0.85);
+                    ctx.closePath();
+                    break;
+                case 3:
+                    const w = r * 0.82;
+                    const h = r * 1.02;
+                    const corner = w * 0.45;
+                    ctx.beginPath();
+                    ctx.moveTo(-w + corner, -h);
+                    ctx.lineTo(w - corner, -h);
+                    ctx.lineTo(w, -h + corner);
+                    ctx.lineTo(w, h - corner);
+                    ctx.lineTo(w - corner, h);
+                    ctx.lineTo(-w + corner, h);
+                    ctx.lineTo(-w, h - corner);
+                    ctx.lineTo(-w, -h + corner);
+                    ctx.closePath();
+                    break;
+                case 4:
+                    ctx.beginPath();
+                    ctx.moveTo(0, -r * 1.05);
+                    ctx.quadraticCurveTo(r * 0.6, -r * 0.3, r * 0.95, r * 0.7);
+                    ctx.quadraticCurveTo(0, r * 1.0, -r * 0.95, r * 0.7);
+                    ctx.quadraticCurveTo(-r * 0.6, -r * 0.3, 0, -r * 1.05);
+                    ctx.closePath();
+                    break;
+                case 5:
+                    const bodyW = r * 0.86;
+                    const bodyH = r * 1.12;
+                    const bodyY = -r * 0.58;
+                    ctx.beginPath();
+                    ctx.roundRect(-bodyW/2, bodyY, bodyW, bodyH, [12, 12, 18, 18]);
+                    break;
+            }
+        }
+
+        function drawExtrusion(ctx, type, r) {
+            ctx.save();
+            
+            let extGrad;
+            switch(type) {
+                case 1:
+                    extGrad = ctx.createLinearGradient(-r, -r, r, r);
+                    extGrad.addColorStop(0, '#006064');
+                    extGrad.addColorStop(1, '#001a1c');
+                    break;
+                case 2:
+                    extGrad = ctx.createLinearGradient(-r, -r, r, r);
+                    extGrad.addColorStop(0, '#6d0023');
+                    extGrad.addColorStop(1, '#24000b');
+                    break;
+                case 3:
+                    extGrad = ctx.createLinearGradient(-r, -r, r, r);
+                    extGrad.addColorStop(0, '#1b5e20');
+                    extGrad.addColorStop(1, '#08210a');
+                    break;
+                case 4:
+                    extGrad = ctx.createLinearGradient(-r, -r, r, r);
+                    extGrad.addColorStop(0, '#8d6e63');
+                    extGrad.addColorStop(1, '#2d1500');
+                    break;
+                case 5:
+                    extGrad = ctx.createLinearGradient(-r, -r, r, r);
+                    extGrad.addColorStop(0, '#4a148c');
+                    extGrad.addColorStop(1, '#120024');
+                    break;
+            }
+            
+            ctx.fillStyle = extGrad;
+            
+            // Draw continuous extruded 3D prism faces - OPTIMIZED: 3 steps instead of 6
+            const steps = 3;
+            for (let i = steps; i > 0; i--) {
+                ctx.save();
+                const dx = i * 1.6;
+                const dy = i * 2.0;
+                ctx.translate(dx, dy);
+                
+                drawGemSilhouette(ctx, type, r);
+                ctx.fill();
+                
+                ctx.strokeStyle = 'rgba(0, 0, 0, 0.15)';
+                ctx.lineWidth = 0.5;
+                ctx.stroke();
+                ctx.restore();
+            }
+            
+            ctx.restore();
+        }
+
+        // --- GEOMETRIC DRAWING HELPER FUNCT        // Utility to draw faceted polygon
+        function drawFacet(ctx, pts, fillStyle) {
+            ctx.fillStyle = fillStyle;
+            ctx.beginPath();
+            ctx.moveTo(pts[0].x, pts[0].y);
+            for (let i = 1; i < pts.length; i++) {
+                ctx.lineTo(pts[i].x, pts[i].y);
+            }
+            ctx.closePath();
+            ctx.fill();
+            
+            // Thin white highlight line
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+            ctx.lineWidth = 0.6;
+            ctx.stroke();
+        }
+
+        // Gem 1: Cyan Cyber Diamond - 3D Faceted Octahedron
+        function drawDiamond(ctx, cx, cy, r) {
+            const V0 = { x: 0, y: -r };
+            const V1 = { x: r * 0.8, y: -r * 0.25 };
+            const V2 = { x: r * 1.05, y: 0 };
+            const V3 = { x: r * 0.8, y: r * 0.25 };
+            const V4 = { x: 0, y: r };
+            const V5 = { x: -r * 0.8, y: r * 0.25 };
+            const V6 = { x: -r * 1.05, y: 0 };
+            const V7 = { x: -r * 0.8, y: -r * 0.25 };
+
+            const ir = r * 0.38;
+            const I0 = { x: 0, y: -ir };
+            const I1 = { x: ir * 0.8, y: -ir * 0.25 };
+            const I2 = { x: ir * 1.05, y: 0 };
+            const I3 = { x: ir * 0.8, y: ir * 0.25 };
+            const I4 = { x: 0, y: ir };
+            const I5 = { x: -ir * 0.8, y: ir * 0.25 };
+            const I6 = { x: -ir * 1.05, y: 0 };
+            const I7 = { x: -ir * 0.8, y: -ir * 0.25 };
+
+            // Center table octagon (very bright/luminous)
+            const tableGrad = ctx.createLinearGradient(-ir, -ir, ir, ir);
+            tableGrad.addColorStop(0, '#e0f7fa');
+            tableGrad.addColorStop(0.4, '#00e5ff');
+            tableGrad.addColorStop(1, '#00838f');
+            drawFacet(ctx, [I0, I1, I2, I3, I4, I5, I6, I7], tableGrad);
+
+            // Facets (Shaded by simulated top-left light)
+            drawFacet(ctx, [V0, V1, I1, I0], '#ffffff');          // Top (white highlight)
+            drawFacet(ctx, [V1, V2, I2, I1], '#b2ebf2');          // Top-Right
+            drawFacet(ctx, [V2, V3, I3, I2], '#00e5ff');          // Right
+            drawFacet(ctx, [V3, V4, I4, I3], '#00b0ff');          // Bottom-Right
+            drawFacet(ctx, [V4, V5, I5, I4], '#006064');          // Bottom (shadow)
+            drawFacet(ctx, [V5, V6, I6, I5], '#00838f');          // Bottom-Left
+            drawFacet(ctx, [V6, V7, I7, I6], '#00acc1');          // Left
+            drawFacet(ctx, [V7, V0, I0, I7], '#e0f7fa');          // Top-Left (bright)
+            
+            // Specular Flare
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(-r * 0.2, -r * 0.35, 3.5, 0, Math.PI*2);
+            ctx.fill();
+        }
+
+        // Gem 2: Rubí Imperial - 3D Faceted Heart-Cushion
+        function drawRuby(ctx, cx, cy, r) {
+            const V0 = { x: 0, y: -r * 0.8 };
+            const V1 = { x: r * 0.55, y: -r * 1.05 };
+            const V2 = { x: r * 1.05, y: -r * 0.35 };
+            const V3 = { x: r * 0.85, y: r * 0.3 };
+            const V4 = { x: 0, y: r * 1.05 };
+            const V5 = { x: -r * 0.85, y: r * 0.3 };
+            const V6 = { x: -r * 1.05, y: -r * 0.35 };
+            const V7 = { x: -r * 0.55, y: -r * 1.05 };
+
+            const ir = r * 0.45;
+            const I0 = { x: 0, y: -ir * 0.7 };
+            const I1 = { x: ir * 0.5, y: -ir * 0.9 };
+            const I2 = { x: ir * 0.95, y: -ir * 0.3 };
+            const I3 = { x: ir * 0.75, y: ir * 0.25 };
+            const I4 = { x: 0, y: ir * 0.95 };
+            const I5 = { x: -ir * 0.75, y: ir * 0.25 };
+            const I6 = { x: -ir * 0.95, y: -ir * 0.3 };
+            const I7 = { x: -ir * 0.5, y: -ir * 0.9 };
+
+            // Center Ruby table heart
+            const tableGrad = ctx.createLinearGradient(-ir, -ir, ir, ir);
+            tableGrad.addColorStop(0, '#ff80ab');
+            tableGrad.addColorStop(0.3, '#ff1744');
+            tableGrad.addColorStop(1, '#880e4f');
+            drawFacet(ctx, [I0, I1, I2, I3, I4, I5, I6, I7], tableGrad);
+
+            // Outer Facets
+            drawFacet(ctx, [V0, V1, I1, I0], '#ffe0b2');          // Top cleft (reflected yellow warm light)
+            drawFacet(ctx, [V1, V2, I2, I1], '#ff80ab');          // Upper Right
+            drawFacet(ctx, [V2, V3, I3, I2], '#ff4081');          // Right
+            drawFacet(ctx, [V3, V4, I4, I3], '#c2185b');          // Lower Right
+            drawFacet(ctx, [V4, V5, I5, I4], '#57001f');          // Bottom point (deep shadow)
+            drawFacet(ctx, [V5, V6, I6, I5], '#880e4f');          // Lower Left
+            drawFacet(ctx, [V6, V7, I7, I6], '#f50057');          // Left
+            drawFacet(ctx, [V7, V0, I0, I7], '#ffb3c1');          // Upper Left (bright highlight)
+
+            // Specular Flare
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(-r * 0.3, -r * 0.45, 3.5, 0, Math.PI*2);
+            ctx.fill();
+        }
+
+        // Gem 3: Esmeralda Facetada - 3D Emerald Cut
+        function drawEmerald(ctx, cx, cy, r) {
+            const w = r * 0.82;
+            const h = r * 1.02;
+            const corner = w * 0.45;
+
+            const V0 = { x: -w + corner, y: -h };
+            const V1 = { x: w - corner, y: -h };
+            const V2 = { x: w, y: -h + corner };
+            const V3 = { x: w, y: h - corner };
+            const V4 = { x: w - corner, y: h };
+            const V5 = { x: -w + corner, y: h };
+            const V6 = { x: -w, y: h - corner };
+            const V7 = { x: -w, y: -h + corner };
+
+            const iw = w * 0.52;
+            const ih = h * 0.52;
+            const icorner = iw * 0.45;
+
+            const I0 = { x: -iw + icorner, y: -ih };
+            const I1 = { x: iw - icorner, y: -ih };
+            const I2 = { x: iw, y: -ih + icorner };
+            const I3 = { x: iw, y: ih - icorner };
+            const I4 = { x: iw - icorner, y: ih };
+            const I5 = { x: -iw + icorner, y: ih };
+            const I6 = { x: -iw, y: ih - icorner };
+            const I7 = { x: -iw, y: -ih + icorner };
+
+            // Center Table (bright, lush emerald)
+            const tableGrad = ctx.createLinearGradient(-iw, -ih, iw, ih);
+            tableGrad.addColorStop(0, '#e0f7fa');
+            tableGrad.addColorStop(0.3, '#39ff14');
+            tableGrad.addColorStop(1, '#004d40');
+            drawFacet(ctx, [I0, I1, I2, I3, I4, I5, I6, I7], tableGrad);
+
+            // Bezel Facets
+            drawFacet(ctx, [V0, V1, I1, I0], '#e8f5e9');          // Top (white shine)
+            drawFacet(ctx, [V1, V2, I2, I1], '#a5d6a7');          // Top-Right corner
+            drawFacet(ctx, [V2, V3, I3, I2], '#39ff14');          // Right
+            drawFacet(ctx, [V3, V4, I4, I3], '#1b5e20');          // Bottom-Right corner
+            drawFacet(ctx, [V4, V5, I5, I4], '#002700');          // Bottom (deep shadow)
+            drawFacet(ctx, [V5, V6, I6, I5], '#004d40');          // Bottom-Left corner
+            drawFacet(ctx, [V6, V7, I7, I6], '#00e676');          // Left
+            drawFacet(ctx, [V7, V0, I0, I7], '#c8e6c9');          // Top-Left corner (bright)
+
+            // Flare
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(-w * 0.35, -h * 0.45, 3.5, 0, Math.PI*2);
+            ctx.fill();
+        }
+
+        // Gem 4: Topacio Dorado - 3D Curved Trillion
+        function drawTopaz(ctx, cx, cy, r) {
+            const p1 = { x: 0, y: -r * 1.08 };
+            const p2 = { x: r * 1.0, y: r * 0.72 };
+            const p3 = { x: -r * 1.0, y: r * 0.72 };
+
+            const ip1 = { x: 0, y: -r * 0.42 };
+            const ip2 = { x: r * 0.4, y: r * 0.29 };
+            const ip3 = { x: -r * 0.4, y: r * 0.29 };
+
+            const center = { x: 0, y: r * 0.08 };
+
+            // Center Facets
+            drawFacet(ctx, [ip1, ip2, center], '#fff9c4');       // Top Center (bright)
+            drawFacet(ctx, [ip2, ip3, center], '#ffb74d');       // Bottom Center (amber shadow)
+            drawFacet(ctx, [ip3, ip1, center], '#ffe082');       // Left Center
+
+            // Outer Facets
+            drawFacet(ctx, [p1, p2, ip2, ip1], '#ffffff');       // Top-Right bezel (intense white sweep)
+            drawFacet(ctx, [p2, p3, ip3, ip2], '#e65100');       // Bottom bezel (dark shadow)
+            drawFacet(ctx, [p3, p1, ip1, ip3], '#ffd54f');       // Top-Left bezel (bright gold)
+
+            // Add highlight dot
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(-r * 0.25, -r * 0.3, 3.5, 0, Math.PI*2);
+            ctx.fill();
+        }
+
+        // Gem 5: Frasco de Perfume de Lujo - Glass reflection 3D cylinder
+        function drawPerfume(ctx, cx, cy, r) {
+            const capW = r * 0.45;
+            const capH = r * 0.26;
+            const capY = -r * 0.98;
+            
+            // Gold Cap 3D metallic vertical shading
+            const goldGrad = ctx.createLinearGradient(-capW/2, 0, capW/2, 0);
+            goldGrad.addColorStop(0, '#5d4037');
+            goldGrad.addColorStop(0.2, '#ffd700');
+            goldGrad.addColorStop(0.4, '#ffffff'); // Chrome shine
+            goldGrad.addColorStop(0.65, '#ffd700');
+            goldGrad.addColorStop(0.85, '#ff8f00');
+            goldGrad.addColorStop(1, '#3e2723');
+            
+            ctx.fillStyle = goldGrad;
+            ctx.beginPath();
+            ctx.roundRect(-capW/2, capY, capW, capH, 4);
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
+            ctx.lineWidth = 0.8;
+            ctx.stroke();
+            
+            // Gold neck
+            const neckW = r * 0.25;
+            const neckH = r * 0.16;
+            const neckY = -r * 0.74;
+            ctx.fillStyle = goldGrad;
+            ctx.fillRect(-neckW/2, neckY, neckW, neckH);
+            
+            // Main Glass Flask
+            const bodyW = r * 0.86;
+            const bodyH = r * 1.12;
+            const bodyY = -r * 0.58;
+            
+            // Base liquid gradient (rich violet contents)
+            const liquidGrad = ctx.createRadialGradient(0, bodyY + bodyH/2, r * 0.1, 0, bodyY + bodyH/2, r * 0.75);
+            liquidGrad.addColorStop(0, '#ea80fc');
+            liquidGrad.addColorStop(0.4, '#b026ff');
+            liquidGrad.addColorStop(0.8, '#310062');
+            liquidGrad.addColorStop(1, '#0e0020');
+            
+            ctx.fillStyle = liquidGrad;
+            ctx.strokeStyle = goldGrad;
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.roundRect(-bodyW/2, bodyY, bodyW, bodyH, [12, 12, 18, 18]);
+            ctx.fill();
+            ctx.stroke();
+            
+            // Specular cylindrical reflection shine on the glass flask
+            const glassShine = ctx.createLinearGradient(-bodyW/2, 0, bodyW/2, 0);
+            glassShine.addColorStop(0, 'rgba(255, 255, 255, 0.4)');
+            glassShine.addColorStop(0.18, 'rgba(255, 255, 255, 0.05)');
+            glassShine.addColorStop(0.3, 'rgba(255, 255, 255, 0.25)'); // core light reflection
+            glassShine.addColorStop(0.5, 'rgba(255, 255, 255, 0)');
+            glassShine.addColorStop(0.75, 'rgba(255, 255, 255, 0.15)');
+            glassShine.addColorStop(1, 'rgba(255, 255, 255, 0)');
+            
+            ctx.fillStyle = glassShine;
+            ctx.beginPath();
+            ctx.roundRect(-bodyW/2 + 2, bodyY + 2, bodyW - 4, bodyH - 4, [10, 10, 16, 16]);
+            ctx.fill();
+            
+            // Gold Seal in center
+            ctx.strokeStyle = goldGrad;
+            ctx.fillStyle = 'rgba(255, 215, 0, 0.15)';
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.arc(0, bodyY + bodyH/2, r * 0.23, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            
+            // Ribbon loop neck decoration
+            ctx.strokeStyle = '#ffd700';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(-neckW/2, neckY + neckH/2);
+            ctx.lineTo(neckW/2, neckY + neckH/2);
+            ctx.stroke();
+        }
+
+
+        // --- BOARD GENERATION & MATCH ENGINE ---
+
+        // Setup Board Grid
+        function initGrid() {
+            grid = [];
+            for (let c = 0; c < GRID_COLS; c++) {
+                grid[c] = [];
+                for (let r = 0; r < GRID_ROWS; r++) {
+                    grid[c][r] = null;
+                }
+            }
+        }
+
+        // Fill grid guaranteeing no pre-existing match-3 and at least one possible swap move
+        function generateValidBoard() {
+            let valid = false;
+            let attempts = 0;
+            
+            while (!valid && attempts < 1000) {
+                attempts++;
+                
+                // Refill board with randomized gems, checking for local 3-in-a-row conflicts
+                for (let c = 0; c < GRID_COLS; c++) {
+                    for (let r = 0; r < GRID_ROWS; r++) {
+                        let allowedTypes = [1, 2, 3, 4, 5];
+                        
+                        // Eliminate types that would form a horizontal 3-in-a-row
+                        if (c >= 2 && grid[c-1][r] && grid[c-2][r] && grid[c-1][r].type === grid[c-2][r].type) {
+                            allowedTypes = allowedTypes.filter(t => t !== grid[c-1][r].type);
+                        }
+                        // Eliminate types that would form a vertical 3-in-a-row
+                        if (r >= 2 && grid[c][r-1] && grid[c][r-2] && grid[c][r-1].type === grid[c][r-2].type) {
+                            allowedTypes = allowedTypes.filter(t => t !== grid[c][r-1].type);
+                        }
+                        
+                        const chosenType = allowedTypes[Math.floor(Math.random() * allowedTypes.length)];
+                        grid[c][r] = new Jewel(chosenType, c, r);
+                    }
+                }
+                
+                // Confirm there's at least one viable match-3 swap move
+                if (hasPossibleMoves()) {
+                    valid = true;
+                }
+            }
+            console.log(`Tablero generado en ${attempts} intento(s).`);
+        }
+
+        // Check if there are any valid swaps that produce a match of 3+
+        function hasPossibleMoves() {
+            for (let c = 0; c < GRID_COLS; c++) {
+                for (let r = 0; r < GRID_ROWS; r++) {
+                    // Try horizontal swap with right neighbor
+                    if (c < GRID_COLS - 1) {
+                        if (testSwapAndCheck(c, r, c + 1, r)) return true;
+                    }
+                    // Try vertical swap with bottom neighbor
+                    if (r < GRID_ROWS - 1) {
+                        if (testSwapAndCheck(c, r, c, r + 1)) return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        // Helper to test-run a swap state and check for matches (restores state afterwards)
+        function testSwapAndCheck(c1, r1, c2, r2) {
+            if (!grid[c1] || !grid[c1][r1] || !grid[c2] || !grid[c2][r2]) return false;
+            const t1 = grid[c1][r1].type;
+            const t2 = grid[c2][r2].type;
+            
+            // Swap temporary types
+            grid[c1][r1].type = t2;
+            grid[c2][r2].type = t1;
+            
+            // Check matches
+            const matchExists = checkBoardForMatchesSilent();
+            
+            // Swap back types
+            grid[c1][r1].type = t1;
+            grid[c2][r2].type = t2;
+            
+            return matchExists;
+        }
+
+        // Match-3 Scanner (returns boolean without flags, used for predictive tests)
+        function checkBoardForMatchesSilent() {
+            // Horizontal check
+            for (let r = 0; r < GRID_ROWS; r++) {
+                let matchLen = 1;
+                for (let c = 0; c < GRID_COLS; c++) {
+                    if (c < GRID_COLS - 1 && grid[c] && grid[c][r] && grid[c+1] && grid[c+1][r] && grid[c][r].type === grid[c+1][r].type) {
+                        matchLen++;
+                    } else {
+                        if (matchLen >= 3) return true;
+                        matchLen = 1;
+                    }
+                }
+            }
+            // Vertical check
+            for (let c = 0; c < GRID_COLS; c++) {
+                let matchLen = 1;
+                for (let r = 0; r < GRID_ROWS; r++) {
+                    if (r < GRID_ROWS - 1 && grid[c] && grid[c][r] && grid[c][r+1] && grid[c][r].type === grid[c][r+1].type) {
+                        matchLen++;
+                    } else {
+                        if (matchLen >= 3) return true;
+                        matchLen = 1;
+                    }
+                }
+            }
+            return false;
+        }
+
+        // Full Match Scanner (Flags matches for removal and counts lengths)
+        function scanAndMarkMatches() {
+            let found = false;
+            let matchStructures = []; // Holds arrays of matched cells
+
+            // Reset match tags
+            for (let c = 0; c < GRID_COLS; c++) {
+                for (let r = 0; r < GRID_ROWS; r++) {
+                    if (grid[c] && grid[c][r]) {
+                        grid[c][r].isMatched = false;
+                    }
+                }
+            }
+
+            // 1. Horizontal Matches Scanner
+            for (let r = 0; r < GRID_ROWS; r++) {
+                let matchStart = 0;
+                let matchType = -1;
+                let len = 0;
+                
+                for (let c = 0; c < GRID_COLS; c++) {
+                    const type = (grid[c] && grid[c][r]) ? grid[c][r].type : -1;
+                    if (c === 0) {
+                        matchType = type;
+                        matchStart = 0;
+                        len = 1;
+                    } else {
+                        if (type === matchType && type !== -1) {
+                            len++;
+                        } else {
+                            if (len >= 3 && matchType !== -1) {
+                                let struct = [];
+                                for (let i = matchStart; i < matchStart + len; i++) {
+                                    if (grid[i] && grid[i][r]) struct.push(grid[i][r]);
+                                }
+                                if (struct.length >= 3) matchStructures.push(struct);
+                            }
+                            matchType = type;
+                            matchStart = c;
+                            len = 1;
+                        }
+                    }
+                }
+                // Sweep remainder
+                if (len >= 3 && matchType !== -1) {
+                    let struct = [];
+                    for (let i = matchStart; i < matchStart + len; i++) {
+                        if (grid[i] && grid[i][r]) struct.push(grid[i][r]);
+                    }
+                    if (struct.length >= 3) matchStructures.push(struct);
+                }
+            }
+
+            // 2. Vertical Matches Scanner
+            for (let c = 0; c < GRID_COLS; c++) {
+                let matchStart = 0;
+                let matchType = -1;
+                let len = 0;
+                
+                for (let r = 0; r < GRID_ROWS; r++) {
+                    const type = (grid[c] && grid[c][r]) ? grid[c][r].type : -1;
+                    if (r === 0) {
+                        matchType = type;
+                        matchStart = 0;
+                        len = 1;
+                    } else {
+                        if (type === matchType && type !== -1) {
+                            len++;
+                        } else {
+                            if (len >= 3 && matchType !== -1) {
+                                let struct = [];
+                                for (let i = matchStart; i < matchStart + len; i++) {
+                                    if (grid[c] && grid[c][i]) struct.push(grid[c][i]);
+                                }
+                                if (struct.length >= 3) matchStructures.push(struct);
+                            }
+                            matchType = type;
+                            matchStart = r;
+                            len = 1;
+                        }
+                    }
+                }
+                // Sweep remainder
+                if (len >= 3 && matchType !== -1) {
+                    let struct = [];
+                    for (let i = matchStart; i < matchStart + len; i++) {
+                        if (grid[c] && grid[c][i]) struct.push(grid[c][i]);
+                    }
+                    if (struct.length >= 3) matchStructures.push(struct);
+                }
+            }
+
+            // 3. Mark matched cells and trigger particle effects
+            if (matchStructures.length > 0) {
+                found = true;
+                
+                // Track matches size for audio trigger
+                let maxMatchSize = 3;
+                
+                matchStructures.forEach(struct => {
+                    const size = struct.length;
+                    if (size > maxMatchSize) maxMatchSize = size;
+                    
+                    const structScore = calculateScore(size);
+                    score += structScore;
+                    
+                    // Determine midpoint for floating text placement
+                    const midCell = struct[Math.floor(size / 2)];
+                    if (midCell) {
+                        const floatColor = GEM_STYLINGS[midCell.type].color;
+                        
+                        let popupText = `+${structScore}`;
+                        if (size === 4) popupText = `¡SÚPER! +${structScore}`;
+                        if (size >= 5) popupText = `¡CYBER MATCH! +${structScore}`;
+                        
+                        floatTexts.push(new FloatText(popupText, midCell.x, midCell.y - 10, floatColor, size >= 4));
+                        shockwaves.push(new Shockwave(midCell.x, midCell.y, floatColor));
+                    }
+
+                    struct.forEach(cell => {
+                        if (cell && !cell.isMatched) {
+                            cell.isMatched = true;
+                            // Spawn explosive particles
+                            const gemColor = GEM_STYLINGS[cell.type].color;
+                            for (let i = 0; i < 16; i++) {
+                                particles.push(new Particle(cell.x, cell.y, gemColor));
+                            }
+                        }
+                    });
+                });
+
+                // Play synth SFX based on the scale of matches
+                if (maxMatchSize === 3) {
+                    if (comboCount > 0) {
+                        sound.playCascade(comboCount + 1);
+                    } else {
+                        sound.playMatch3();
+                    }
+                } else if (maxMatchSize === 4) {
+                    sound.playMatch4();
+                } else if (maxMatchSize >= 5) {
+                    sound.playMatch5();
+                }
+                
+                // Explode sound
+                sound.playExplosion();
+                
+                comboCount++;
+                updateHUD();
+            }
+
+            return found;
+        }
+
+        // Score formula: rewards longer matches and level scale
+        function calculateScore(size) {
+            let base = 100;
+            if (size === 4) base = 300;
+            if (size >= 5) base = 800;
+            return base * level;
+        }
+
+        // Shift rows down to fill matched gaps, and inject new jewels from above
+        function performBoardCascade() {
+            let maxFallingDist = 0;
+            
+            for (let c = 0; c < GRID_COLS; c++) {
+                // Filtrar las joyas sobrevivientes (que no estén emparejadas)
+                let survivors = [];
+                for (let r = 0; r < GRID_ROWS; r++) {
+                    const jewel = grid[c][r];
+                    if (jewel && !jewel.isMatched) {
+                        survivors.push(jewel);
+                    }
+                }
+                
+                const emptySlots = GRID_ROWS - survivors.length;
+                if (emptySlots > 0) {
+                    maxFallingDist = Math.max(maxFallingDist, emptySlots);
+                }
+                
+                // Reconstruir la columna c
+                let newCol = [];
+                
+                // 1. Nuevas joyas cayendo desde la parte superior
+                for (let r = 0; r < emptySlots; r++) {
+                    const randomType = Math.floor(Math.random() * 5) + 1;
+                    const newJewel = new Jewel(randomType, c, r);
+                    
+                    // Spawn por encima de la pantalla
+                    newJewel.y = - (emptySlots - r) * CELL_SIZE + GRID_OFFSET_Y + CELL_SIZE/2;
+                    newJewel.vy = 5; // Velocidad de caída inicial más rápida para evitar delay
+                    newJewel.row = r;
+                    newJewel.targetY = r * CELL_SIZE + GRID_OFFSET_Y + CELL_SIZE/2;
+                    
+                    newCol.push(newJewel);
+                }
+                
+                // 2. Colocar los sobrevivientes debajo de los espacios vacíos
+                for (let i = 0; i < survivors.length; i++) {
+                    const jewel = survivors[i];
+                    const targetRow = emptySlots + i;
+                    
+                    if (jewel.row !== targetRow) {
+                        jewel.row = targetRow;
+                        jewel.targetY = targetRow * CELL_SIZE + GRID_OFFSET_Y + CELL_SIZE/2;
+                    }
+                    newCol.push(jewel);
+                }
+                
+                // Actualizar la columna en el grid
+                grid[c] = newCol;
+            }
+            
+            return maxFallingDist > 0;
+        }
+
+        // --- GAME CONTROLLER LOGIC ---
+
+        function startGame() {
+            sound.init();
+            sound.startMusic();
+            score = 0;
+            level = 1;
+            moves = 30;
+            speedMultiplier = 1.0;
+            comboCount = 0;
+            selectedCell = null;
+            particles = [];
+            floatTexts = [];
+            shockwaves = [];
+            
+            initGrid();
+            generateValidBoard();
+            
+            startOverlay.classList.remove('active');
+            gameOverOverlay.classList.remove('active');
+            
+            updateHUD();
+            gameState = STATE_IDLE;
+        }
+
+        function triggerGameOver() {
+            gameState = STATE_GAME_OVER;
+            sound.stopMusic();
+            sound.playGameOver();
+            
+            // Check High Score cache
+            if (score > highScore) {
+                highScore = score;
+                localStorage.setItem('jewel_syndicate_highscore', highScore);
+                highScoreVal.innerText = highScore.toLocaleString();
+            }
+            
+            finalScoreVal.innerText = score.toLocaleString();
+            recordScoreVal.innerText = highScore.toLocaleString();
+            gameOverOverlay.classList.add('active');
+        }
+
+        function updateHUD() {
+            scoreVal.innerText = score.toLocaleString();
+            levelVal.innerText = level;
+            movesVal.innerText = moves;
+            
+            // Target score to complete level
+            const targetScore = level * 2500 + 1500;
+            const progressPercent = Math.min(100, Math.floor((score / targetScore) * 100));
+            
+            progressBar.style.width = `${progressPercent}%`;
+            progressText.innerText = `${progressPercent}%`;
+            
+            // Check Level Up
+            if (score >= targetScore) {
+                triggerLevelUp();
+            }
+
+            // Alert color for critical moves remaining
+            if (moves <= 5) {
+                movesVal.style.color = 'var(--neon-pink)';
+                movesVal.style.textShadow = '0 0 20px rgba(255,0,85,0.6)';
+            } else {
+                movesVal.style.color = 'var(--text-primary)';
+                movesVal.style.textShadow = '0 0 20px rgba(255,255,255,0.2)';
+            }
+        }
+
+        function triggerLevelUp() {
+            level++;
+            // Soft increase in animation speed
+            speedMultiplier = 1.0 + (level - 1) * 0.08;
+            
+            sound.playLevelUp();
+            
+            // Spawn float notification overlay in text system
+            floatTexts.push(new FloatText(`LEVEL UP! NIVEL ${level}`, canvas.width/2, canvas.height/2, 'var(--neon-gold)', true));
+            
+            // Particle flare
+            for (let i = 0; i < 40; i++) {
+                particles.push(new Particle(canvas.width/2, canvas.height/2, 'var(--neon-gold)'));
+            }
+            
+            updateHUD();
+        }
+
+        // --- INTERACTIVE SWAP TRIGGERS ---
+
+        let swapCellA = null;
+        let swapCellB = null;
+
+        function triggerSwap(cellA, cellB) {
+            swapCellA = cellA;
+            swapCellB = cellB;
+            
+            // Deduct move count
+            moves--;
+            updateHUD();
+            
+            // Play slide SFX
+            sound.playSwap();
+            
+            // Intercambiar lógicamente de inmediato
+            swapGridCells(cellA.col, cellA.row, cellB.col, cellB.row);
+            
+            // Establecer los objetivos de animación a sus nuevas posiciones lógicas
+            cellA.targetX = cellA.col * CELL_SIZE + GRID_OFFSET_X + CELL_SIZE/2;
+            cellA.targetY = cellA.row * CELL_SIZE + GRID_OFFSET_Y + CELL_SIZE/2;
+            
+            cellB.targetX = cellB.col * CELL_SIZE + GRID_OFFSET_X + CELL_SIZE/2;
+            cellB.targetY = cellB.row * CELL_SIZE + GRID_OFFSET_Y + CELL_SIZE/2;
+            
+            gameState = STATE_SWAPPING;
+        }
+
+        function revertSwap(cellA, cellB) {
+            sound.playError();
+            
+            // Intercambiar lógicamente de vuelta de inmediato
+            swapGridCells(cellA.col, cellA.row, cellB.col, cellB.row);
+            
+            // Establecer los objetivos de animación a sus posiciones restauradas
+            cellA.targetX = cellA.col * CELL_SIZE + GRID_OFFSET_X + CELL_SIZE/2;
+            cellA.targetY = cellA.row * CELL_SIZE + GRID_OFFSET_Y + CELL_SIZE/2;
+            
+            cellB.targetX = cellB.col * CELL_SIZE + GRID_OFFSET_X + CELL_SIZE/2;
+            cellB.targetY = cellB.row * CELL_SIZE + GRID_OFFSET_Y + CELL_SIZE/2;
+            
+            gameState = STATE_REVERTING;
+        }
+
+        // Swap board array slots
+        function swapGridCells(c1, r1, c2, r2) {
+            const temp = grid[c1][r1];
+            grid[c1][r1] = grid[c2][r2];
+            grid[c2][r2] = temp;
+            
+            // Align column/row properties
+            grid[c1][r1].col = c1;
+            grid[c1][r1].row = r1;
+            grid[c2][r2].col = c2;
+            grid[c2][r2].row = r2;
+        }
+
+        // --- CANVAS RENDER LOOP ---
+
+        function drawBoard3DFrame() {
+            // Flat coordinates of the backing slate
+            const x1 = GRID_OFFSET_X - 18;
+            const y1 = GRID_OFFSET_Y - 18;
+            const w = GRID_COLS * CELL_SIZE + 36;
+            const h = GRID_ROWS * CELL_SIZE + 36;
+            
+            // 1. Draw soft drop shadow underneath the slate
+            ctx.save();
+            ctx.shadowColor = 'rgba(0, 0, 0, 0.75)';
+            ctx.shadowBlur = 25;
+            ctx.shadowOffsetY = 8;
+            ctx.fillStyle = '#050608';
+            ctx.beginPath();
+            ctx.roundRect(x1, y1, w, h, 16);
+            ctx.fill();
+            ctx.restore();
+            
+            // 2. Draw solid black top surface face
+            ctx.save();
+            ctx.fillStyle = '#07080a';
+            ctx.beginPath();
+            ctx.roundRect(x1, y1, w, h, 16);
+            ctx.fill();
+            ctx.restore();
+            
+            // 3. Fine Golden outline frame edge
+            ctx.save();
+            const goldGrad = ctx.createLinearGradient(x1, y1, x1 + w, y1 + h);
+            goldGrad.addColorStop(0, '#ffd700');
+            goldGrad.addColorStop(0.5, '#fff8dc');
+            goldGrad.addColorStop(1, '#c59b27');
+            
+            ctx.strokeStyle = goldGrad;
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.roundRect(x1, y1, w, h, 16);
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        function drawFacetedCell3D(c, r, pad, cut, fillStyle, strokeStyle, lineWidth) {
+            const x = c * CELL_SIZE + GRID_OFFSET_X + pad;
+            const y = r * CELL_SIZE + GRID_OFFSET_Y + pad;
+            const w = CELL_SIZE - 2 * pad;
+            const h = CELL_SIZE - 2 * pad;
+            
+            ctx.beginPath();
+            ctx.roundRect(x, y, w, h, 8);
+            
+            ctx.fillStyle = fillStyle;
+            ctx.fill();
+            
+            if (strokeStyle) {
+                ctx.strokeStyle = strokeStyle;
+                ctx.lineWidth = lineWidth;
+                ctx.stroke();
+            }
+        }
+
+        function drawGridBackground() {
+            // Draw clean dark luxury background cells in flat 2D layout - OPTIMIZED: 1 pass per cell
+            for (let c = 0; c < GRID_COLS; c++) {
+                for (let r = 0; r < GRID_ROWS; r++) {
+                    const innerPad = 5;
+                    const cut = 7;
+                    
+                    const isHovered = (hoverCell && hoverCell.col === c && hoverCell.row === r);
+                    const isSelected = (selectedCell && selectedCell.col === c && selectedCell.row === r);
+                    
+                    // Draw cell surface base plate (z = 0 plane)
+                    let fill, stroke, strokeW;
+                    if (isSelected) {
+                        fill = 'rgba(255, 215, 0, 0.08)';
+                        stroke = 'rgba(255, 215, 0, 0.45)';
+                        strokeW = 1.8;
+                    } else if (isHovered) {
+                        fill = 'rgba(0, 240, 255, 0.05)';
+                        stroke = 'rgba(0, 240, 255, 0.35)';
+                        strokeW = 1.5;
+                    } else {
+                        fill = 'rgba(255, 255, 255, 0.015)';
+                        stroke = 'rgba(255, 255, 255, 0.05)';
+                        strokeW = 0.8;
+                    }
+                    
+                    drawFacetedCell3D(c, r, innerPad, cut, fill, stroke, strokeW);
+                }
+            }
+        }
+
+        // Helper to check if any jewels are currently in animation transition
+        function checkBoardAnimating() {
+            for (let c = 0; c < GRID_COLS; c++) {
+                for (let r = 0; r < GRID_ROWS; r++) {
+                    const jewel = grid[c][r];
+                    if (jewel) {
+                        if (Math.abs(jewel.x - jewel.targetX) > 0.5 || Math.abs(jewel.y - jewel.targetY) > 0.5) {
+                            return true;
+                        }
+                    }
+                }
+            }
+            return false;
+        }
+
+        // Core physics tick & graphics draw loop
+        function mainLoop() {
+            timeElapsed += 16.67; // approx ms at 60fps
+            
+            // Interpolate board tilt smoothly towards targets
+            currentPhi += (targetPhi - currentPhi) * 0.08;
+            currentTheta += (targetTheta - currentTheta) * 0.08;
+            
+            // Clear canvas
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // 0. Draw floating 3D board backboard tray
+            drawBoard3DFrame();
+
+            // 1. Grid visual backplate
+            drawGridBackground();
+
+            // 2. State Machine updates
+            const isBoardAnimating = checkBoardAnimating();
+            
+            if (gameState === STATE_SWAPPING && !isBoardAnimating) {
+                // La animación del intercambio terminó. El intercambio lógico ya se realizó en triggerSwap.
+                const matchFound = scanAndMarkMatches();
+                if (matchFound) {
+                    canvasHolder.classList.remove('normal-glow');
+                    canvasHolder.classList.add('match-glow');
+                    gameState = STATE_MATCHING;
+                } else {
+                    // Refund move subtraction on abort
+                    moves++;
+                    updateHUD();
+                    // Revert swap positions
+                    revertSwap(swapCellA, swapCellB);
+                }
+            }
+            else if (gameState === STATE_REVERTING && !isBoardAnimating) {
+                // La animación de reversión terminó. El intercambio de vuelta ya se realizó en revertSwap.
+                gameState = STATE_IDLE;
+            }
+            else if (gameState === STATE_MATCHING) {
+                // Wait until matched items shrink/fade completely
+                let stillMatching = false;
+                for (let c = 0; c < GRID_COLS; c++) {
+                    for (let r = 0; r < GRID_ROWS; r++) {
+                        if (grid[c][r] && grid[c][r].isMatched && grid[c][r].opacity > 0) {
+                            stillMatching = true;
+                        }
+                    }
+                }
+                
+                if (!stillMatching) {
+                    // Trigger gravity cascade calculations
+                    performBoardCascade();
+                    gameState = STATE_FALLING;
+                }
+            }
+            else if (gameState === STATE_FALLING && !isBoardAnimating) {
+                // Finished cascade drop, check for secondary combo matches
+                const matchFound = scanAndMarkMatches();
+                if (matchFound) {
+                    gameState = STATE_MATCHING;
+                } else {
+                    comboCount = 0; // Reset combo multiplier
+                    canvasHolder.classList.remove('match-glow');
+                    canvasHolder.classList.add('normal-glow');
+                    
+                    // Out of moves check
+                    if (moves <= 0) {
+                        triggerGameOver();
+                    } else {
+                        // Check if board is dead-locked
+                        if (!hasPossibleMoves()) {
+                            // Automatically reshuffle board with notification
+                            floatTexts.push(new FloatText("SIN MOVIMIENTOS - REORGANIZANDO", canvas.width/2, canvas.height/2, 'var(--neon-gold)', true));
+                            generateValidBoard();
+                        }
+                        gameState = STATE_IDLE;
+                    }
+                }
+            }
+
+            // 3. Update & Draw Jewels
+            for (let c = 0; c < GRID_COLS; c++) {
+                for (let r = 0; r < GRID_ROWS; r++) {
+                    const jewel = grid[c][r];
+                    if (jewel) {
+                        jewel.update();
+                        jewel.draw(ctx, selectedCell === jewel);
+                    }
+                }
+            }
+
+            // 3.5 Draw laser connection if hover is adjacent
+            drawLaserConnection();
+
+            // 4. Update & Draw Shockwaves
+            shockwaves = shockwaves.filter(sw => {
+                const alive = sw.update();
+                if (alive) sw.draw(ctx);
+                return alive;
+            });
+
+            // 4.5 Update & Draw Particles
+            particles = particles.filter(p => {
+                const alive = p.update();
+                if (alive) p.draw(ctx);
+                return alive;
+            });
+
+            // 5. Update & Draw Floating Text Indicators
+            floatTexts = floatTexts.filter(ft => {
+                const alive = ft.update();
+                if (alive) ft.draw(ctx);
+                return alive;
+            });
+
+            requestAnimationFrame(mainLoop);
+        }
+
+        // --- USER CLICK / TAP INPUT INTERACTION ---
+
+        function getGridCoordinates(e) {
+            const rect = canvas.getBoundingClientRect();
+            
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+            
+            const scaleX = canvas.width / rect.width;
+            const scaleY = canvas.height / rect.height;
+            
+            const canvasX = (clientX - rect.left) * scaleX;
+            const canvasY = (clientY - rect.top) * scaleY;
+            
+            // Translate perspective coordinates to flat coordinates
+            const flat = unproject3D(canvasX, canvasY);
+            
+            const col = Math.floor((flat.x - GRID_OFFSET_X) / CELL_SIZE);
+            const row = Math.floor((flat.y - GRID_OFFSET_Y) / CELL_SIZE);
+            
+            if (col >= 0 && col < GRID_COLS && row >= 0 && row < GRID_ROWS) {
+                return { col, row };
+            }
+            return null;
+        }
+
+        function handleInputStart(e) {
+            if (gameState !== STATE_IDLE) return;
+            
+            const coords = getGridCoordinates(e);
+            if (!coords) return;
+            
+            const clickedJewel = grid[coords.col][coords.row];
+            if (!clickedJewel) return;
+
+            sound.playSelect();
+
+            if (!selectedCell) {
+                selectedCell = clickedJewel;
+            } else {
+                if (selectedCell === clickedJewel) {
+                    selectedCell = null;
+                    return;
+                }
+                
+                const colDiff = Math.abs(selectedCell.col - clickedJewel.col);
+                const rowDiff = Math.abs(selectedCell.row - clickedJewel.row);
+                
+                const isAdjacent = (colDiff === 1 && rowDiff === 0) || (colDiff === 0 && rowDiff === 1);
+                
+                if (isAdjacent) {
+                    triggerSwap(selectedCell, clickedJewel);
+                    selectedCell = null;
+                } else {
+                    selectedCell = clickedJewel;
+                }
+            }
+        }
+
+        function handleMouseMove(e) {
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = canvas.width / rect.width;
+            const scaleY = canvas.height / rect.height;
+            const canvasX = (e.clientX - rect.left) * scaleX;
+            const canvasY = (e.clientY - rect.top) * scaleY;
+            
+            const flat = unproject3D(canvasX, canvasY);
+            
+            const col = Math.floor((flat.x - GRID_OFFSET_X) / CELL_SIZE);
+            const row = Math.floor((flat.y - GRID_OFFSET_Y) / CELL_SIZE);
+            
+            if (col >= 0 && col < GRID_COLS && row >= 0 && row < GRID_ROWS && grid[col]) {
+                hoverCell = grid[col][row];
+            } else {
+                hoverCell = null;
+            }
+        }
+
+        function handleMouseLeave() {
+            hoverCell = null;
+        }
+
+        function handleTouchMove(e) {
+            const rect = canvas.getBoundingClientRect();
+            if (e.touches && e.touches.length > 0) {
+                const clientX = e.touches[0].clientX;
+                const clientY = e.touches[0].clientY;
+                const scaleX = canvas.width / rect.width;
+                const scaleY = canvas.height / rect.height;
+                const canvasX = (clientX - rect.left) * scaleX;
+                const canvasY = (clientY - rect.top) * scaleY;
+                
+                const flat = unproject3D(canvasX, canvasY);
+                
+                const col = Math.floor((flat.x - GRID_OFFSET_X) / CELL_SIZE);
+                const row = Math.floor((flat.y - GRID_OFFSET_Y) / CELL_SIZE);
+                
+                if (col >= 0 && col < GRID_COLS && row >= 0 && row < GRID_ROWS && grid[col]) {
+                    hoverCell = grid[col][row];
+                } else {
+                    hoverCell = null;
+                }
+            }
+        }
+
+        function drawLaserConnection() {
+            if (!selectedCell || !hoverCell) return;
+            
+            const colDiff = Math.abs(selectedCell.col - hoverCell.col);
+            const rowDiff = Math.abs(selectedCell.row - hoverCell.row);
+            const isAdjacent = (colDiff === 1 && rowDiff === 0) || (colDiff === 0 && rowDiff === 1);
+            
+            if (isAdjacent) {
+                // Connect them at their current 3D floating heights
+                const proj1 = project3D(selectedCell.x, selectedCell.y, -selectedCell.zOffset);
+                const proj2 = project3D(hoverCell.x, hoverCell.y, -hoverCell.zOffset);
+                
+                ctx.save();
+                
+                const grad = ctx.createLinearGradient(proj1.x, proj1.y, proj2.x, proj2.y);
+                grad.addColorStop(0, GEM_STYLINGS[selectedCell.type].color);
+                grad.addColorStop(0.5, '#ffffff');
+                grad.addColorStop(1, GEM_STYLINGS[hoverCell.type].color);
+                
+                ctx.strokeStyle = grad;
+                ctx.shadowColor = '#ffffff';
+                ctx.shadowBlur = 20;
+                
+                const laserWidth = (4 + Math.sin(timeElapsed * 0.02) * 2) * ((proj1.scale + proj2.scale) / 2);
+                ctx.lineWidth = laserWidth;
+                
+                ctx.beginPath();
+                ctx.moveTo(proj1.x, proj1.y);
+                ctx.lineTo(proj2.x, proj2.y);
+                ctx.stroke();
+                
+                ctx.lineWidth = 2.0;
+                ctx.strokeStyle = '#ffffff';
+                ctx.shadowBlur = 6;
+                ctx.beginPath();
+                ctx.moveTo(proj1.x, proj1.y);
+                ctx.lineTo(proj2.x, proj2.y);
+                ctx.stroke();
+                
+                ctx.restore();
+            }
+        }
+
+        // Add mouse and mobile touch hooks
+        canvas.addEventListener('mousedown', handleInputStart);
+        canvas.addEventListener('touchstart', (e) => {
+            e.preventDefault(); // suppress double touch click loops
+            handleInputStart(e);
+        }, { passive: false });
+
+        canvas.addEventListener('mousemove', handleMouseMove);
+        canvas.addEventListener('mouseleave', handleMouseLeave);
+        canvas.addEventListener('touchmove', handleTouchMove, { passive: true });
+
+        // Event binds for modal panels
+        btnStart.addEventListener('click', startGame);
+        btnRestart.addEventListener('click', startGame);
+
+        // --- KICKSTART GRAPHICS LOOP ---
+        initGrid();
+        requestAnimationFrame(mainLoop);
+
+    </script>
+</body>
+</html>
